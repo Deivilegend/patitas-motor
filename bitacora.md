@@ -534,3 +534,78 @@ La referencia `cola` sí hace O(1) **agregar** al final, porque ahí solo se cam
 | Acceder a la atención número k | O(n) | O(1) | La lista no tiene índices: hay que avanzar k veces por `siguiente` desde la `cabeza`. El arreglo llega directo con `arreglo[k]`. |
 | Buscar | O(n) | O(n) | En las dos hay que revisar los elementos uno por uno hasta encontrar el que cumple la condición. |
 | Eliminar la primera | O(1) | O(n) | La lista solo hace `cabeza = cabeza.siguiente`. El arreglo con `shift` tiene que correr todos los elementos una posición a la izquierda. |
+
+---
+
+## 12. Cola con referencias `frente` y `final`
+
+Se encola al `final` y se desencola por el `frente`.
+
+### 12.1 Después de encolar a Lola, Toby y Mía
+
+```
+frente                                final
+  │                                     │
+  ▼                                     ▼
+ [Lola | •] ──► [Toby | •] ──► [Mía | •] ──► null
+```
+
+| Referencia | Apunta a |
+|---|---|
+| `frente` | Lola |
+| `final` | Mía |
+| `tamanio` | 3 |
+
+### 12.2 Después de desencolar una vez
+
+Sale Lola, que era la primera en llegar.
+
+```
+                frente ★               final
+                  │                      │
+                  ▼                      ▼
+ [Lola]         [Toby | •] ──► [Mía | •] ──► null
+ (sale de la cola)
+```
+
+| Referencia | Antes | Después |
+|---|---|---|
+| `frente` ★ | Lola | Toby (`frente = frente.siguiente`) |
+| `final` | Mía | Mía |
+| `tamanio` ★ | 3 | 2 |
+
+`desencolar()` devuelve a Lola.
+
+---
+
+## 13. `Cola` vs. arreglo con `push` y `shift`
+
+### 13.1 Medición
+
+Script: `pruebas/medicion.js` (`node pruebas/medicion.js`). Encola y luego desencola 100.000 turnos con cada implementación y mide el tiempo con `process.hrtime.bigint()`. Se ejecutó 3 veces con Node v22.
+
+| Operación (100.000 turnos) | Ejecución 1 | Ejecución 2 | Ejecución 3 |
+|---|---|---|---|
+| `Cola` – encolar | 39,29 ms | 28,16 ms | 27,77 ms |
+| `Cola` – desencolar | 2,08 ms | 1,99 ms | 2,05 ms |
+| Arreglo – `push` | 24,02 ms | 22,90 ms | 14,36 ms |
+| Arreglo – `shift` | 4.856,42 ms | 4.733,49 ms | 9.546,58 ms |
+
+Encolar tarda lo mismo en las dos implementaciones, unos 15 a 40 ms. Desencolar con `shift` tarda entre 4,7 y 9,5 segundos, mientras que la `Cola` lo hace en unos 2 ms: es **más de 2.000 veces más lenta**.
+
+### 13.2 Complejidad
+
+| Operación | `Cola` (nodos) | Arreglo |
+|---|---|---|
+| Encolar | O(1) | O(1) amortizado (`push`) |
+| Desencolar | O(1) | O(n) (`shift`) |
+| Encolar n turnos | O(n) | O(n) |
+| Desencolar n turnos | O(n) | O(n²) |
+
+### 13.3 Explicación de la diferencia
+
+- **Encolar:** las dos son O(1). La `Cola` enlaza el nuevo nodo en `final`. `push` escribe en la siguiente posición libre del arreglo; de vez en cuando tiene que crecer y copiar los elementos, pero repartido entre todas las inserciones el costo sigue siendo O(1). Por eso los tiempos son parecidos.
+- **Desencolar:** aquí está la diferencia. En la `Cola` solo se hace `frente = frente.siguiente`: los demás nodos no se mueven. En el arreglo, `shift` quita el elemento de la posición 0 y tiene que **correr todos los demás una posición a la izquierda** para que el siguiente quede en la posición 0. Con n elementos son n − 1 movimientos.
+- **Al vaciar la cola completa:** con el arreglo, el primer `shift` mueve 99.999 elementos, el segundo 99.998, y así sucesivamente. En total son unos n²/2, alrededor de 5.000 millones de movimientos para 100.000 turnos, lo que es O(n²). Con la `Cola`, cada desencolar cuesta lo mismo sin importar cuántos turnos quedan, así que vaciarla es O(n).
+
+**Conclusión:** para una sala de espera, donde los turnos entran por un extremo y salen por el otro, la `Cola` con nodos es la estructura adecuada. El arreglo con `shift` funciona con pocos turnos, pero su costo crece muy rápido a medida que crece la fila.
