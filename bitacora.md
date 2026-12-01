@@ -522,3 +522,15 @@ actual: A ──► B ──► C   (C.siguiente === cola → C es el anterior)
 Con n nodos son unos n − 1 pasos, por eso eliminar la cola es **O(n)**, aunque tengamos la referencia `cola`.
 
 La referencia `cola` sí hace O(1) **agregar** al final, porque ahí solo se cambia `cola.siguiente`, que es un enlace que sale de la cola y no uno que llega a ella. Para eliminar la cola en O(1) haría falta una **lista doblemente enlazada**, donde cada nodo guarda también `anterior`.
+
+---
+
+## 11. Comparación: `ListaEnlazada` vs. arreglo
+
+| Operación | `ListaEnlazada` | Arreglo | Por qué |
+|---|---|---|---|
+| Agregar al final | O(1) | O(1) amortizado | La lista usa `cola` y solo cambia dos referencias. El arreglo con `push` escribe en la siguiente posición libre; a veces tiene que crecer y copiar todo, pero en promedio es O(1). |
+| Agregar al inicio | O(1) | O(n) | La lista solo cambia `nuevo.siguiente` y `cabeza`. El arreglo con `unshift` tiene que correr todos los elementos una posición a la derecha. |
+| Acceder a la atención número k | O(n) | O(1) | La lista no tiene índices: hay que avanzar k veces por `siguiente` desde la `cabeza`. El arreglo llega directo con `arreglo[k]`. |
+| Buscar | O(n) | O(n) | En las dos hay que revisar los elementos uno por uno hasta encontrar el que cumple la condición. |
+| Eliminar la primera | O(1) | O(n) | La lista solo hace `cabeza = cabeza.siguiente`. El arreglo con `shift` tiene que correr todos los elementos una posición a la izquierda. |
