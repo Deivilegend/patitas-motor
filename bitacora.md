@@ -371,3 +371,154 @@ más pasos toma.
   cambia el `siguiente` del último nodo, y para encontrarlo hay que recorrer la lista.
 - El caso de la lista vacía hay que tratarlo aparte al agregar al final: si no se revisa
   `cabeza === null`, el código intenta leer `null.siguiente` y se produce un error.
+
+---
+
+## 8. Complejidad de los métodos de `ListaEnlazada`
+
+| Método | Complejidad | Por qué |
+|---|---|---|
+| `agregarAlFinal(dato)` | O(1) | Usa `cola` para llegar directo al último nodo; solo cambia `cola.siguiente` y `cola`. No recorre la lista. |
+| `agregarAlInicio(dato)` | O(1) | Solo cambia `nuevo.siguiente` y `cabeza`. No recorre la lista. |
+| `recorrer(callback)` | O(n) | Visita cada uno de los n nodos una vez. |
+| `aArreglo()` | O(n) | Usa `recorrer` para copiar los n datos al arreglo. |
+| `estaVacia()` | O(1) | Solo compara `tamanio` con 0. |
+| `obtenerTamanio()` | O(1) | Solo devuelve `tamanio`. |
+| `buscar(condicion)` | O(n) | En el peor caso (el dato está al final o no existe) revisa los n nodos. |
+| `insertarDespuesDe(condicion, dato)` | O(n) | Hay que recorrer hasta encontrar el nodo que cumple la condición. El enlace en sí es O(1). |
+| `eliminar(condicion)` | O(n) | Hay que recorrer hasta encontrar el nodo y su `anterior`. Reasignar los enlaces es O(1). |
+
+En la sección 7.2 agregar al final requería recorrer la lista porque solo existía `cabeza`, lo que es O(n). Con la referencia `cola` ese recorrido ya no es necesario y la operación pasa a O(1).
+
+---
+
+## 9. Eliminar un nodo: tres casos
+
+Lista de partida en los tres casos:
+
+```
+cabeza                                  cola
+  │                                       │
+  ▼                                       ▼
+ [A | •] ──► [B | •] ──► [C | •] ──► [D | •] ──► null
+```
+
+`★` marca una referencia que cambia. `anterior` es el nodo que está justo antes del que se elimina.
+
+### 9.1 Eliminar la cabeza (A)
+
+```
+ANTES
+
+cabeza                                  cola
+  │                                       │
+  ▼                                       ▼
+ [A | •] ──► [B | •] ──► [C | •] ──► [D | •] ──► null
+
+DESPUÉS
+
+             cabeza ★                   cola
+               │                          │
+               ▼                          ▼
+ [A]         [B | •] ──► [C | •] ──► [D | •] ──► null
+ (queda fuera de la lista)
+```
+
+| Referencia | Antes | Después |
+|---|---|---|
+| `cabeza` ★ | `A` | `B` (`cabeza = cabeza.siguiente`) |
+| `cola` | `D` | `D` |
+| `tamanio` ★ | 4 | 3 |
+
+Si la lista tenía un solo nodo, `cabeza` pasa a `null` y `cola` también debe pasar a `null`.
+
+### 9.2 Eliminar un nodo intermedio (C)
+
+```
+ANTES
+
+cabeza                                  cola
+  │                                       │
+  ▼                                       ▼
+ [A | •] ──► [B | •] ──► [C | •] ──► [D | •] ──► null
+              anterior
+
+DESPUÉS
+
+cabeza                                  cola
+  │                                       │
+  ▼                                       ▼
+ [A | •] ──► [B | •] ★─────────────► [D | •] ──► null
+
+                         [C]
+                         (queda fuera de la lista)
+```
+
+| Referencia | Antes | Después |
+|---|---|---|
+| `cabeza` | `A` | `A` |
+| `B.siguiente` ★ | `C` | `D` (`anterior.siguiente = C.siguiente`) |
+| `cola` | `D` | `D` |
+| `tamanio` ★ | 4 | 3 |
+
+### 9.3 Eliminar la cola (D)
+
+```
+ANTES
+
+cabeza                                  cola
+  │                                       │
+  ▼                                       ▼
+ [A | •] ──► [B | •] ──► [C | •] ──► [D | •] ──► null
+                          anterior
+
+DESPUÉS
+
+cabeza                   cola ★
+  │                        │
+  ▼                        ▼
+ [A | •] ──► [B | •] ──► [C | •] ★──► null      [D]
+                                                (queda fuera de la lista)
+```
+
+| Referencia | Antes | Después |
+|---|---|---|
+| `cabeza` | `A` | `A` |
+| `C.siguiente` ★ | `D` | `null` (`anterior.siguiente = D.siguiente`) |
+| `cola` ★ | `D` | `C` (`cola = anterior`) |
+| `tamanio` ★ | 4 | 3 |
+
+Para eliminar la cola hay que encontrar a `anterior` recorriendo desde la cabeza, porque cada nodo solo conoce al siguiente, no al anterior.
+
+---
+
+## 10. ¿Por qué eliminar la cola requiere recorrer la lista?
+
+Para eliminar la cola no basta con saber cuál es el último nodo. Hay que modificar el nodo **anterior** a la cola:
+
+```javascript
+anterior.siguiente = null;
+this.cola = anterior;
+```
+
+El problema es que en una lista **simplemente enlazada** cada nodo solo guarda `siguiente`, no `anterior`. Las flechas van en un solo sentido:
+
+```
+cabeza                                  cola
+  │                                       │
+  ▼                                       ▼
+ [A | •] ──► [B | •] ──► [C | •] ──► [D | •] ──► null
+                          ▲
+                          └── necesitamos llegar aquí,
+                              pero D no tiene flecha hacia C
+```
+
+La referencia `cola` llega directo a `D`, pero desde `D` no se puede volver a `C`. La única forma de encontrar a `C` es empezar en `cabeza` y avanzar hasta el nodo cuyo `siguiente` sea la cola:
+
+```
+actual: A ──► B ──► C   (C.siguiente === cola → C es el anterior)
+```
+
+Con n nodos son unos n − 1 pasos, por eso eliminar la cola es **O(n)**, aunque tengamos la referencia `cola`.
+
+La referencia `cola` sí hace O(1) **agregar** al final, porque ahí solo se cambia `cola.siguiente`, que es un enlace que sale de la cola y no uno que llega a ella. Para eliminar la cola en O(1) haría falta una **lista doblemente enlazada**, donde cada nodo guarda también `anterior`.
