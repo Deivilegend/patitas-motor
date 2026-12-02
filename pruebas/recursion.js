@@ -1,6 +1,6 @@
 const assert = require("assert");
 const ListaEnlazada = require("../src/ListaEnlazada");
-const RegistroClinico = require("../src/RegistroClinico");
+const RegistroClinico = require("../src/dominio/RegistroClinico");
 const atenciones = require("../src/datos");
 
 function contarIterativo(lista) {

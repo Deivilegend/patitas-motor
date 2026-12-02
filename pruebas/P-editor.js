@@ -1,5 +1,5 @@
 const assert = require("assert");
-const Editor = require("../src/Editor");
+const Editor = require("../src/dominio/Editor");
 
 function contenidoPila(pila) {
     const acciones = [];

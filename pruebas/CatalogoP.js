@@ -1,5 +1,5 @@
 const assert = require("assert");
-const catalogo = require("../src/catalogo");
+const catalogo = require("../src/dominio/catalogo");
 const {
     contarServicios,
     listarCatalogo,

@@ -1,5 +1,5 @@
-const Recepcion = require("./Recepcion");
-const Editor = require("./Editor");
+const Recepcion = require("./dominio/Recepcion");
+const Editor = require("./dominio/Editor");
 
 const DURACION_ATENCION = 20;
 const MASCOTA_CON_ERROR = "Max";
