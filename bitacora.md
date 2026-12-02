@@ -719,3 +719,85 @@ Espera promedio:
 El orden de atención y las horas de inicio coinciden en las siete mascotas, así que no hubo error que documentar.
 
 El caso de Rocky coincide porque, en cada minuto, el programa primero registra las llegadas de ese minuto y después llama al siguiente. Así, a las 9:00 Rocky ya está en la cola de urgencias cuando se libera el consultorio, igual que en el cálculo manual.
+
+---
+
+## 16. Pila: ¿nodos o arreglo?
+
+La `Pila` está construida **con nodos**, con una referencia `tope` al último elemento apilado.
+
+| Operación | Con nodos | Con arreglo (`push` / `pop`) |
+|---|---|---|
+| `apilar` | O(1) siempre | O(1) amortizado |
+| `desapilar` | O(1) siempre | O(1) |
+| `verTope` | O(1) | O(1) |
+| `estaVacia` | O(1) | O(1) |
+| `tamanio` | O(1) | O(1) |
+
+Justificación:
+- Con nodos, `apilar` y `desapilar` solo cambian la referencia `tope`, así que son O(1) en **todos** los casos. Con un arreglo, `push` es O(1) solo en promedio: cuando el arreglo se llena tiene que crecer y copiar todos sus elementos, y esa operación puntual es O(n). La consigna pide tiempo constante, y los nodos lo garantizan en cada llamada.
+- Mantiene la misma estructura que `ListaEnlazada` y `Cola`, que ya reutilizan la clase `Nodo`.
+
+Desventaja: cada nodo ocupa algo más de memoria que una posición de un arreglo, porque además del dato guarda la referencia `siguiente`.
+
+---
+
+## 17. Deshacer y rehacer con dos pilas
+
+### 17.1 Cómo se guarda cada acción
+
+Cada acción se apila en `pilaDeshacer` como un objeto que dice qué se hizo y con qué datos se revierte:
+
+```javascript
+{ tipo: "agregar", mascota, dato }
+{ tipo: "eliminar", mascota, dato, anterior }
+```
+
+| Acción | Qué se hizo | Cómo se revierte (`deshacer`) | Cómo se vuelve a aplicar (`rehacer`) |
+|---|---|---|---|
+| `agregar` | Se agregó `dato` al final del historial de `mascota` | Se elimina `dato` del historial | Se agrega `dato` al final otra vez |
+| `eliminar` | Se eliminó `dato`, que estaba justo después de `anterior` | Si `anterior` es `null`, se agrega `dato` al inicio; si no, se inserta después de `anterior` | Se elimina `dato` otra vez |
+
+Reglas:
+- **Deshacer:** se desapila de `pilaDeshacer`, se revierte la acción y se apila en `pilaRehacer`.
+- **Rehacer:** se desapila de `pilaRehacer`, se vuelve a aplicar y se apila en `pilaDeshacer`.
+- **Acción nueva** (`agregar` o `eliminar`): se apila en `pilaDeshacer` y `pilaRehacer` se vacía.
+- Si la pila correspondiente está vacía, `deshacer()` o `rehacer()` devuelve `false` y no cambia nada.
+
+### 17.2 Traza de la secuencia
+
+Prueba: `pruebas/editor.js` (`node pruebas/editor.js`). Las pilas se muestran con el **tope primero**.
+
+| Paso | Acción | Historial | Pila deshacer | Pila rehacer |
+|---|---|---|---|---|
+| 0 | (inicio) | [ ] | [ ] | [ ] |
+| 1 | agregar A | [A] | [agregar A] | [ ] |
+| 2 | agregar B | [A, B] | [agregar B, agregar A] | [ ] |
+| 3 | eliminar A | [B] | [eliminar A, agregar B, agregar A] | [ ] |
+| 4 | deshacer | [A, B] | [agregar B, agregar A] | [eliminar A] |
+| 5 | deshacer | [A] | [agregar A] | [agregar B, eliminar A] |
+| 6 | rehacer | [A, B] | [agregar B, agregar A] | [eliminar A] |
+| 7 | agregar C | [A, B, C] | [agregar C, agregar B, agregar A] | [ ] |
+| 8 | rehacer | [A, B, C] | [agregar C, agregar B, agregar A] | [ ] |
+
+Observaciones:
+- **Paso 4:** deshacer "eliminar A" devuelve A a su posición original, al inicio (antes de B), porque su `anterior` era `null`.
+- **Paso 5:** deshacer "agregar B" quita B. Ahora `pilaRehacer` tiene dos acciones: "agregar B" en el tope y "eliminar A" debajo.
+- **Paso 6:** rehacer vuelve a aplicar la del tope, "agregar B".
+- **Paso 7:** "agregar C" es una acción nueva, así que `pilaRehacer` se vacía y se pierde "eliminar A".
+- **Paso 8:** `pilaRehacer` está vacía, así que `rehacer()` devuelve `false` y el historial y las pilas no cambian.
+
+La prueba también verifica que en un `Editor` nuevo `deshacer()` y `rehacer()` devuelven `false` sin errores.
+
+---
+
+## 18. Estructuras del motor de Patitas
+
+| Estructura | Principio | Uso en Patitas | Operaciones principales y complejidad |
+|---|---|---|---|
+| `ListaEnlazada` | Secuencial | Historial de atenciones de cada mascota, en orden cronológico | `agregarAlFinal` O(1), `agregarAlInicio` O(1), `recorrer` O(n), `buscar` O(n), `insertarDespuesDe` O(n), `eliminar` O(n) |
+| `RegistroClinico` (`Map` de `ListaEnlazada`) | Secuencial (dentro de cada historial) | Guarda un historial por mascota, con el nombre como clave | `registrarAtencion` O(1): buscar la mascota en el `Map` es O(1) y agregar al final es O(1) |
+| `Cola` | FIFO | Turnos de la sala de espera: el primero en llegar es el primero en ser atendido | `encolar` O(1), `desencolar` O(1), `verFrente` O(1), `estaVacia` O(1), `tamanio` O(1) |
+| `Recepcion` (dos `Cola`) | FIFO por prioridad | Una cola de urgencias y otra de generales; las urgencias se atienden primero y dentro de cada cola se respeta el orden de llegada | `registrarLlegada` O(1), `llamarSiguiente` O(1) |
+| `Pila` | LIFO | Acciones del editor: la última acción hecha es la primera en deshacerse | `apilar` O(1), `desapilar` O(1), `verTope` O(1), `estaVacia` O(1), `tamanio` O(1) |
+| `Editor` (dos `Pila`) | LIFO | Registrar y corregir atenciones en los historiales con deshacer y rehacer | `agregar` O(1), `eliminar` O(n), `deshacer` O(n), `rehacer` O(n). Apilar y desapilar la acción es O(1); el costo O(n) viene de buscar el dato en el historial para quitarlo o volver a insertarlo |
