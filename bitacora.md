@@ -964,3 +964,111 @@ Cada nivel de profundidad vuelve a multiplicar por 0,9 un valor que ya traía de
 El descuento deja de ser el 10 % y depende de qué tan profundo esté cada servicio en el catálogo. Peor aún, si se agrega un nivel más (por ejemplo, una subcategoría dentro de Especializada), el precio del paquete cambia aunque los servicios cuesten lo mismo.
 
 **Solución:** separar las dos responsabilidades. `sumarPrecios` es la función recursiva y solo suma. `precioPaquete` no es recursiva: llama una vez a `sumarPrecios` y aplica el `* 0.9` una sola vez sobre el total.
+
+---
+
+## 23. Versiones recursivas en `ListaEnlazada`
+
+Cada método público llama a una función auxiliar que recibe un nodo y se llama a sí misma con `nodo.siguiente`:
+
+| Método | Función auxiliar | Caso base | Reducción y combinación |
+|---|---|---|---|
+| `tamanioRecursivo()` | `tamanioDesde(nodo)` | `nodo === null` → 0 | 1 + `tamanioDesde(nodo.siguiente)` |
+| `costoTotalRecursivo()` | `costoDesde(nodo)` | `nodo === null` → 0 | `nodo.dato.costo` + `costoDesde(nodo.siguiente)` |
+| `buscarRecursivo(condicion)` | `buscarDesde(nodo, condicion)` | `nodo === null` → `null`; si `nodo.dato` cumple la condición → `nodo.dato` | `buscarDesde(nodo.siguiente, condicion)` |
+| `imprimirAlReves()` | `imprimirAlRevesDesde(nodo, formatear)` | `nodo === null` → no hace nada | Primero llama con `nodo.siguiente` y **después** imprime `nodo.dato` |
+
+### 23.1 ¿Por qué `imprimirAlReves` funciona sin arreglos ni pilas?
+
+La clave está en el orden: la función **primero baja** al siguiente nodo y **solo imprime al volver**. Cada llamada queda en espera en la pila de llamadas de JavaScript, guardando su propio `nodo`, hasta que la llamada de abajo termina.
+
+Historial de Lola: `02/02 → 15/03 → 20/05 → null`
+
+```
+Bajando (cada llamada espera a la siguiente, no imprime todavía):
+
+imprimirAlRevesDesde(02/02)
+  imprimirAlRevesDesde(15/03)
+    imprimirAlRevesDesde(20/05)
+      imprimirAlRevesDesde(null)   ← caso base: retorna sin imprimir
+
+Pila de llamadas en el punto más profundo (tope arriba):
+
+┌─────────────────────────────┐
+│ imprimirAlRevesDesde(null)  │  ← retorna
+├─────────────────────────────┤
+│ imprimirAlRevesDesde(20/05) │  ← imprime 20/05
+├─────────────────────────────┤
+│ imprimirAlRevesDesde(15/03) │  ← imprime 15/03
+├─────────────────────────────┤
+│ imprimirAlRevesDesde(02/02) │  ← imprime 02/02
+└─────────────────────────────┘
+
+Subiendo (cada llamada imprime al reanudarse):
+
+20/05 - Limpieza dental
+15/03 - Control de peso
+02/02 - Vacunación anual
+```
+
+La pila de llamadas es LIFO: la última llamada en entrar (la del nodo más reciente) es la primera en terminar e imprimir. Es exactamente lo que haría una `Pila` explícita: apilar cada nodo al recorrer y desapilar para imprimir. JavaScript ya mantiene esa pila para poder reanudar cada llamada en espera, así que la recursión la usa "gratis". No es memoria gratis: cada llamada pendiente ocupa espacio en la pila, así que la memoria sigue siendo O(n).
+
+---
+
+## 24. Verificación: recursiva vs. iterativa
+
+Prueba: `pruebas/recursion.js` (`node pruebas/recursion.js`). Usa los historiales de `src/datos.js` y compara con `assert` cada versión recursiva contra su equivalente iterativa.
+
+| Mascota | Tamaño (it. / rec.) | Costo total (it. / rec.) | Buscar "Vacunación anual" (it. / rec.) | Buscar "Peluquería" (it. / rec.) |
+|---|---|---|---|---|
+| Lola | 3 / 3 | 275.000 / 275.000 | 02/02 / 02/02 | null / null |
+| Toby | 3 / 3 | 265.000 / 265.000 | 05/04 / 05/04 | null / null |
+| Mía | 2 / 2 | 280.000 / 280.000 | null / null | null / null |
+
+También se compararon las búsquedas "Dra. Ríos" y "costo mayor a 200.000". En todos los casos las dos versiones dan el mismo resultado. Para `buscar` se verificó que devuelvan el **mismo objeto**, no solo uno igual.
+
+`imprimirAlReves()` mostró los tres historiales de la atención más reciente a la más antigua (por ejemplo, Lola: 20/05, 15/03, 02/02).
+
+---
+
+## 25. Experimento: `tamanioRecursivo()` con 100.000 atenciones
+
+Se creó una lista con 100.000 atenciones generadas y se ejecutó:
+
+| Método | Resultado |
+|---|---|
+| `obtenerTamanio()` | 100000 |
+| Conteo iterativo (`while`) | 100000 |
+| `tamanioRecursivo()` | **`RangeError: Maximum call stack size exceeded`** |
+
+**Qué ocurre:** `tamanioDesde` no puede responder hasta que responda la llamada del nodo siguiente, así que para 100.000 nodos necesita 100.001 llamadas **abiertas a la vez** en la pila de llamadas. La pila de llamadas de Node tiene un tamaño fijo y limitado. Cuando se llena, Node lanza `RangeError` y la operación falla. Probando en esta máquina (Node v22), con 9.000 nodos funcionó y con 10.000 ya falló, así que el límite está entre 9.000 y 10.000 llamadas.
+
+**Relación con la memoria:** la versión recursiva usa memoria **O(n)** en la pila de llamadas, una llamada pendiente por nodo. La versión iterativa usa memoria **O(1)**: solo las variables `actual` y `cantidad`, sin importar el largo de la lista. Las dos son O(n) en tiempo, pero solo la recursiva crece en memoria, y como la pila de llamadas es mucho más chica que la memoria total, se desborda mucho antes.
+
+---
+
+## 26. Complejidad: iterativa vs. recursiva
+
+n = cantidad de nodos de la lista.
+
+| Operación | Tiempo iterativa | Memoria iterativa | Tiempo recursiva | Memoria recursiva |
+|---|---|---|---|---|
+| Tamaño | O(1) con `obtenerTamanio()`; O(n) si se cuentan los nodos | O(1) | O(n) | O(n) (pila de llamadas) |
+| Costo total | O(n) | O(1) | O(n) | O(n) (pila de llamadas) |
+| Buscar | O(n) | O(1) | O(n) | O(n) (pila de llamadas) en el peor caso |
+| Imprimir al revés | O(n) | O(n) (necesita una `Pila` o un arreglo explícito para invertir el orden) | O(n) | O(n) (pila de llamadas) |
+
+En las tres primeras operaciones la versión recursiva gasta más memoria sin ganar tiempo. En imprimir al revés las dos versiones usan O(n), porque invertir una lista simplemente enlazada exige recordar los nodos ya visitados de alguna forma.
+
+---
+
+## 27. Versión oficial en el motor
+
+| Operación | Versión oficial | Justificación |
+|---|---|---|
+| Tamaño | `obtenerTamanio()` | Es O(1) en tiempo y en memoria porque usa la propiedad `tamanio`, que se mantiene en cada inserción y eliminación. `tamanioRecursivo()` es O(n) en ambos y falla con 100.000 nodos. |
+| Costo total | Iterativa (`recorrer` y sumar) | Mismo tiempo O(n), pero memoria O(1). La recursiva puede desbordar la pila con historiales grandes. |
+| Buscar | Iterativa (`buscar`) | Mismo tiempo O(n), pero memoria O(1). No tiene límite de tamaño de lista. |
+| Imprimir al revés | Recursiva (`imprimirAlReves`) | Las dos versiones usan memoria O(n), así que la iterativa no ahorra memoria; solo cambia la pila de llamadas por una `Pila` explícita. La recursiva es más corta y clara. El historial de **una** mascota tiene pocas atenciones (de 2 a 3 en los datos actuales), muy lejos del límite de unos 9.000. Si algún día se imprimiera al revés una lista de miles de elementos, habría que cambiarla por la versión con `Pila`. |
+
+Criterio general: en el motor se usa la versión iterativa cuando hace el mismo trabajo con menos memoria, y la recursiva solo cuando la iterativa no ahorra memoria y el tamaño de los datos está acotado.

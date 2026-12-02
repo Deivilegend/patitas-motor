@@ -1,5 +1,37 @@
 const Nodo = require("./Nodo");
 
+function tamanioDesde(nodo) {
+    if (nodo === null) {
+        return 0;
+    }
+    return 1 + tamanioDesde(nodo.siguiente);
+}
+
+function costoDesde(nodo) {
+    if (nodo === null) {
+        return 0;
+    }
+    return nodo.dato.costo + costoDesde(nodo.siguiente);
+}
+
+function buscarDesde(nodo, condicion) {
+    if (nodo === null) {
+        return null;
+    }
+    if (condicion(nodo.dato)) {
+        return nodo.dato;
+    }
+    return buscarDesde(nodo.siguiente, condicion);
+}
+
+function imprimirAlRevesDesde(nodo, formatear) {
+    if (nodo === null) {
+        return;
+    }
+    imprimirAlRevesDesde(nodo.siguiente, formatear);
+    console.log(formatear(nodo.dato));
+}
+
 class ListaEnlazada {
     constructor() {
         this.cabeza = null;
@@ -117,6 +149,22 @@ class ListaEnlazada {
 
     obtenerTamanio() {
         return this.tamanio;
+    }
+
+    tamanioRecursivo() {
+        return tamanioDesde(this.cabeza);
+    }
+
+    costoTotalRecursivo() {
+        return costoDesde(this.cabeza);
+    }
+
+    buscarRecursivo(condicion) {
+        return buscarDesde(this.cabeza, condicion);
+    }
+
+    imprimirAlReves(formatear = (dato) => dato) {
+        imprimirAlRevesDesde(this.cabeza, formatear);
     }
 }
 
