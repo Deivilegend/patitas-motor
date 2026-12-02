@@ -28,10 +28,11 @@ for (let i = 0; i < turnos.length; i++) {
 }
 console.log("Desencolar en orden de llegada: correcto");
 
+assert.strictEqual(cola.desencolar(), null);
 assert.strictEqual(cola.estaVacia(), true);
+assert.strictEqual(cola.tamanio(), 0);
 assert.strictEqual(cola.frente, null);
 assert.strictEqual(cola.final, null);
-assert.strictEqual(cola.desencolar(), null);
 assert.strictEqual(cola.verFrente(), null);
 console.log("Cola vacía: correcto");
 
