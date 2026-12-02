@@ -6,9 +6,7 @@ const catalogo = {
           subcategorias: [
             { nombre: "Especializada", servicios: [
                 { nombre: "Dermatología", precio: 110000 },
-                { nombre: "Cardiología", precio: 130000 }], subcategorias: [
-                    { nombre: "Oftalmología", servicios: [
-                        { nombre: "Examen de fondo de ojo", precio: 120000 }], subcategorias: [] }] }] },
+                { nombre: "Cardiología", precio: 130000 }], subcategorias: [] }] },
         { nombre: "Cirugías", servicios: [], subcategorias: [
             { nombre: "Esterilización", servicios: [
                 { nombre: "Gata", precio: 280000 },

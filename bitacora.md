@@ -839,6 +839,8 @@ Se agregó en `src/catalogo.js`, dentro de "Especializada", una subcategoría nu
 
 `src/funcionesCatalogo.js` no se modificó. Prueba: `node pruebas/catalogo.js`.
 
+> Después de esta verificación, "Oftalmología" se quitó de `src/catalogo.js` para volver al catálogo original de la directora, que es el que usan los criterios del reto siguiente (sección 22). Con el catálogo original, las funciones vuelven a dar 9 servicios y profundidad 3.
+
 | Función | Antes | Después |
 |---|---|---|
 | `contarServicios(catalogo)` | 9 | 10 |
@@ -897,3 +899,68 @@ Paso 1          Paso 2                  Paso 3          Paso 4                  
 ```
 
 Resultado: `contarServicios(Cirugías) = 0 + 2 + 1 = 3`. La pila llega a tener como máximo 2 llamadas, porque "Cirugías" tiene 2 niveles. El resultado se verificó ejecutando la función, y no cambia con "Oftalmología" porque esa categoría está en la rama de "Consultas".
+
+---
+
+## 22. Error común: aplicar el descuento en cada llamada recursiva
+
+### 22.1 La versión incorrecta
+
+```javascript
+function precioPaqueteMal(categoria) {
+    let total = 0;
+    for (const servicio of categoria.servicios) {
+        total += servicio.precio;
+    }
+    for (const subcategoria of categoria.subcategorias) {
+        total += precioPaqueteMal(subcategoria);
+    }
+    return total * 0.9;
+}
+```
+
+El `* 0.9` está dentro de la función recursiva, así que se aplica una vez **en cada categoría** y no una sola vez al final.
+
+### 22.2 Con números: "Cirugías"
+
+Precios: Esterilización (Gata 280.000 + Perra 350.000) y Limpieza dental (Con anestesia 150.000). Suma real: **780.000**.
+
+**Incorrecto:**
+
+| Llamada | Cálculo | Devuelve |
+|---|---|---|
+| `precioPaqueteMal(Esterilización)` | (280.000 + 350.000) × 0,9 | 567.000 |
+| `precioPaqueteMal(Limpieza dental)` | 150.000 × 0,9 | 135.000 |
+| `precioPaqueteMal(Cirugías)` | (0 + 567.000 + 135.000) × 0,9 | **631.800** |
+
+**Correcto** (suma recursiva sin descuento y descuento una sola vez al final):
+
+| Paso | Cálculo | Resultado |
+|---|---|---|
+| `sumarPrecios(Cirugías)` | 280.000 + 350.000 + 150.000 | 780.000 |
+| `precioPaquete(Cirugías)` | 780.000 × 0,9 | **702.000** |
+
+La versión incorrecta cobra 70.200 menos de lo que corresponde.
+
+### 22.3 Con todo el catálogo
+
+| Versión | Resultado |
+|---|---|
+| Suma sin descuento | 1.300.000 |
+| Correcta: 1.300.000 × 0,9 | **1.170.000** |
+| Incorrecta: descuento en cada llamada | **970.380** |
+
+La versión incorrecta regala 199.620 de más, un descuento real del 25,4 % en vez del 10 %.
+
+### 22.4 Por qué es incorrecto
+
+Cada nivel de profundidad vuelve a multiplicar por 0,9 un valor que ya traía descuento. Un servicio que está a `d` niveles de la categoría inicial termina multiplicado por 0,9 elevado a `d + 1`:
+
+| Servicio | Nivel desde Patitas | Factor aplicado | Descuento real |
+|---|---|---|---|
+| Rabia (en Vacunas) | 1 | 0,9² = 0,81 | 19 % |
+| Gata (en Cirugías → Esterilización) | 2 | 0,9³ = 0,729 | 27,1 % |
+
+El descuento deja de ser el 10 % y depende de qué tan profundo esté cada servicio en el catálogo. Peor aún, si se agrega un nivel más (por ejemplo, una subcategoría dentro de Especializada), el precio del paquete cambia aunque los servicios cuesten lo mismo.
+
+**Solución:** separar las dos responsabilidades. `sumarPrecios` es la función recursiva y solo suma. `precioPaquete` no es recursiva: llama una vez a `sumarPrecios` y aplica el `* 0.9` una sola vez sobre el total.
