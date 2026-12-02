@@ -582,7 +582,7 @@ Sale Lola, que era la primera en llegar.
 
 ### 13.1 Medición
 
-Script: `pruebas/medicion.js` (`node pruebas/medicion.js`). Encola y luego desencola 100.000 turnos con cada implementación y mide el tiempo con `process.hrtime.bigint()`. Se ejecutó 3 veces con Node v22.
+Script: `pruebas/cola.js` (`node pruebas/cola.js`). Encola y luego desencola 100.000 turnos con cada implementación y mide el tiempo con `process.hrtime.bigint()`. Se ejecutó 3 veces con Node v22.
 
 | Operación (100.000 turnos) | Ejecución 1 | Ejecución 2 | Ejecución 3 |
 |---|---|---|---|
@@ -609,3 +609,113 @@ Encolar tarda lo mismo en las dos implementaciones, unos 15 a 40 ms. Desencolar 
 - **Al vaciar la cola completa:** con el arreglo, el primer `shift` mueve 99.999 elementos, el segundo 99.998, y así sucesivamente. En total son unos n²/2, alrededor de 5.000 millones de movimientos para 100.000 turnos, lo que es O(n²). Con la `Cola`, cada desencolar cuesta lo mismo sin importar cuántos turnos quedan, así que vaciarla es O(n).
 
 **Conclusión:** para una sala de espera, donde los turnos entran por un extremo y salen por el otro, la `Cola` con nodos es la estructura adecuada. El arreglo con `shift` funciona con pocos turnos, pero su costo crece muy rápido a medida que crece la fila.
+
+---
+
+## 14. Cálculo a mano: mañana del sábado
+
+Datos:
+
+| Hora de llegada | Mascota | Tipo | Motivo |
+|---|---|---|---|
+| 8:00 | Toby | General | Control de vacunas |
+| 8:05 | Max | General | Revisión de piel |
+| 8:10 | Luna | Urgencia | Intoxicación |
+| 8:20 | Simón | General | Corte de uñas |
+| 8:25 | Kira | Urgencia | Herida en pata |
+| 8:40 | Nala | General | Desparasitación |
+| 9:00 | Rocky | Urgencia | Dificultad para respirar |
+
+Reglas:
+- Hay un solo consultorio y cada atención dura 20 minutos.
+- Cuando el consultorio queda libre, se llama primero al que lleva más tiempo esperando en urgencias. Si no hay urgencias, se llama al que lleva más tiempo esperando en generales.
+- Solo se puede atender a quien ya llegó. Si una mascota llega justo en el minuto en que se libera el consultorio, se considera que ya llegó.
+
+### 14.1 Paso a paso
+
+**8:00 – consultorio libre.**
+Ya llegaron: Toby.
+Urgencias: (vacía) · Generales: Toby
+→ Se atiende a **Toby** de 8:00 a 8:20.
+
+**8:20 – consultorio libre.**
+Llegaron durante la atención de Toby: Max (8:05), Luna (8:10), Simón (8:20).
+Urgencias: Luna · Generales: Max, Simón
+→ Hay urgencias, así que se atiende a **Luna** de 8:20 a 8:40.
+
+**8:40 – consultorio libre.**
+Llegaron durante la atención de Luna: Kira (8:25), Nala (8:40).
+Urgencias: Kira · Generales: Max, Simón, Nala
+→ Hay urgencias, así que se atiende a **Kira** de 8:40 a 9:00.
+
+**9:00 – consultorio libre.**
+Llegó durante la atención de Kira: Rocky (9:00).
+Urgencias: Rocky · Generales: Max, Simón, Nala
+→ Hay urgencias, así que se atiende a **Rocky** de 9:00 a 9:20.
+
+**9:20 – consultorio libre.**
+No llega nadie más.
+Urgencias: (vacía) · Generales: Max, Simón, Nala
+→ Se atiende a **Max** de 9:20 a 9:40.
+
+**9:40 – consultorio libre.**
+Urgencias: (vacía) · Generales: Simón, Nala
+→ Se atiende a **Simón** de 9:40 a 10:00.
+
+**10:00 – consultorio libre.**
+Urgencias: (vacía) · Generales: Nala
+→ Se atiende a **Nala** de 10:00 a 10:20.
+
+### 14.2 Resultado
+
+| Orden | Mascota | Tipo | Llegada | Inicio | Fin |
+|---|---|---|---|---|---|
+| 1 | Toby | General | 8:00 | 8:00 | 8:20 |
+| 2 | Luna | Urgencia | 8:10 | 8:20 | 8:40 |
+| 3 | Kira | Urgencia | 8:25 | 8:40 | 9:00 |
+| 4 | Rocky | Urgencia | 9:00 | 9:00 | 9:20 |
+| 5 | Max | General | 8:05 | 9:20 | 9:40 |
+| 6 | Simón | General | 8:20 | 9:40 | 10:00 |
+| 7 | Nala | General | 8:40 | 10:00 | 10:20 |
+
+Toby se atiende primero aunque es consulta general, porque a las 8:00 era el único que había llegado. La regla de "urgencias primero" solo aplica entre quienes ya están esperando; no se puede dejar el consultorio vacío esperando una urgencia que todavía no llega.
+
+Rocky entra a las 9:00 porque llega exactamente cuando se libera el consultorio. Si se considerara que llegó un instante después, a las 9:00 se atendería a Max, y Rocky pasaría a las 9:20.
+
+---
+
+## 15. Simulación vs. cálculo manual
+
+Programa: `src/simulacion.js` (`node src/simulacion.js`).
+
+### 15.1 Resultado del programa
+
+| Orden | Mascota | Tipo | Llegada | Atención | Espera |
+|---|---|---|---|---|---|
+| 1 | Toby | General | 8:00 | 8:00 | 0 min |
+| 2 | Luna | Urgencia | 8:10 | 8:20 | 10 min |
+| 3 | Kira | Urgencia | 8:25 | 8:40 | 15 min |
+| 4 | Rocky | Urgencia | 9:00 | 9:00 | 0 min |
+| 5 | Max | General | 8:05 | 9:20 | 75 min |
+| 6 | Simón | General | 8:20 | 9:40 | 80 min |
+| 7 | Nala | General | 8:40 | 10:00 | 80 min |
+
+Espera promedio:
+- Urgencias: (10 + 15 + 0) / 3 = **8,33 min**
+- Generales: (0 + 75 + 80 + 80) / 4 = **58,75 min**
+
+### 15.2 Comparación
+
+| Mascota | Inicio (manual, sección 14) | Inicio (programa) | ¿Coincide? |
+|---|---|---|---|
+| Toby | 8:00 | 8:00 | ✅ |
+| Luna | 8:20 | 8:20 | ✅ |
+| Kira | 8:40 | 8:40 | ✅ |
+| Rocky | 9:00 | 9:00 | ✅ |
+| Max | 9:20 | 9:20 | ✅ |
+| Simón | 9:40 | 9:40 | ✅ |
+| Nala | 10:00 | 10:00 | ✅ |
+
+El orden de atención y las horas de inicio coinciden en las siete mascotas, así que no hubo error que documentar.
+
+El caso de Rocky coincide porque, en cada minuto, el programa primero registra las llegadas de ese minuto y después llama al siguiente. Así, a las 9:00 Rocky ya está en la cola de urgencias cuando se libera el consultorio, igual que en el cálculo manual.
