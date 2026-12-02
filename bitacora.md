@@ -801,3 +801,99 @@ La prueba también verifica que en un `Editor` nuevo `deshacer()` y `rehacer()` 
 | `Recepcion` (dos `Cola`) | FIFO por prioridad | Una cola de urgencias y otra de generales; las urgencias se atienden primero y dentro de cada cola se respeta el orden de llegada | `registrarLlegada` O(1), `llamarSiguiente` O(1) |
 | `Pila` | LIFO | Acciones del editor: la última acción hecha es la primera en deshacerse | `apilar` O(1), `desapilar` O(1), `verTope` O(1), `estaVacia` O(1), `tamanio` O(1) |
 | `Editor` (dos `Pila`) | LIFO | Registrar y corregir atenciones en los historiales con deshacer y rehacer | `agregar` O(1), `eliminar` O(n), `deshacer` O(n), `rehacer` O(n). Apilar y desapilar la acción es O(1); el costo O(n) viene de buscar el dato en el historial para quitarlo o volver a insertarlo |
+
+---
+
+## 19. Catálogo de servicios: diseño recursivo (antes de programar)
+
+Cada categoría tiene `nombre`, `servicios` y `subcategorias`, y cada subcategoría tiene la misma forma. Por eso el catálogo es una estructura recursiva: para resolver un problema sobre una categoría se resuelve el mismo problema sobre cada subcategoría y se combinan los resultados.
+
+### 19.1 `contarServicios(categoria)`
+
+- **Caso base:** una categoría sin subcategorías. Devuelve `categoria.servicios.length` y no hace llamadas recursivas.
+- **Reducción:** se llama a `contarServicios` sobre cada subcategoría. Cada subcategoría está un nivel más abajo, así que el problema se achica hasta llegar a categorías sin subcategorías.
+- **Combinación:** `categoria.servicios.length` + la suma de lo que devuelve cada subcategoría.
+
+### 19.2 `listarCatalogo(categoria, nivel)`
+
+- **Caso base:** una categoría sin subcategorías. Imprime su nombre y sus servicios con su precio, con la sangría de `nivel`, y no hace llamadas recursivas.
+- **Reducción:** se llama a `listarCatalogo(subcategoria, nivel + 1)` sobre cada subcategoría. El nivel aumenta en 1 para que la sangría crezca con la profundidad.
+- **Combinación:** no devuelve un valor. Primero se imprime la categoría con sus servicios y después, en orden, lo que imprime cada subcategoría, así cada subcategoría queda debajo de su categoría padre.
+
+### 19.3 `profundidad(categoria)`
+
+- **Caso base:** una categoría sin subcategorías tiene profundidad 1 (ella misma es un nivel).
+- **Reducción:** se calcula la `profundidad` de cada subcategoría.
+- **Combinación:** 1 + la mayor profundidad entre las subcategorías. Se usa el máximo y no la suma, porque los niveles se cuentan por la rama más profunda.
+
+---
+
+## 20. Agregar "Oftalmología" sin cambiar el código
+
+Se agregó en `src/catalogo.js`, dentro de "Especializada", una subcategoría nueva:
+
+```javascript
+{ nombre: "Oftalmología", servicios: [
+    { nombre: "Examen de fondo de ojo", precio: 120000 }], subcategorias: [] }
+```
+
+`src/funcionesCatalogo.js` no se modificó. Prueba: `node pruebas/catalogo.js`.
+
+| Función | Antes | Después |
+|---|---|---|
+| `contarServicios(catalogo)` | 9 | 10 |
+| `profundidad(catalogo)` | 3 | 4 |
+| `listarCatalogo(catalogo, 0)` | Especializada sin subcategorías | Muestra "Oftalmología" con sangría de nivel 3 debajo de "Especializada" y el servicio con su precio |
+
+Salida de `listarCatalogo` después del cambio (rama de Consultas):
+
+```
+Patitas
+  Consultas
+    - Consulta general: $60.000
+    - Consulta a domicilio: $90.000
+    Especializada
+      - Dermatología: $110.000
+      - Cardiología: $130.000
+      Oftalmología
+        - Examen de fondo de ojo: $120.000
+```
+
+Las tres funciones se actualizan solas porque no dependen de cuántos niveles tenga el catálogo: cada una se llama a sí misma sobre `subcategorias`, cualquiera sea su cantidad o profundidad. La nueva categoría tiene la misma forma que las demás, así que es un caso base más.
+
+---
+
+## 21. Traza de la pila de llamadas: `contarServicios(Cirugías)`
+
+Estructura de "Cirugías":
+
+```
+Cirugías                 servicios: 0
+├── Esterilización       servicios: 2 (Gata, Perra)      subcategorias: []
+└── Limpieza dental      servicios: 1 (Con anestesia)    subcategorias: []
+```
+
+Paso a paso (la pila se muestra con el tope arriba):
+
+| Paso | Qué ocurre | Pila de llamadas | Valor devuelto |
+|---|---|---|---|
+| 1 | Se llama `contarServicios(Cirugías)`. `total = 0` (no tiene servicios propios). | `contarServicios(Cirugías)` | |
+| 2 | Recorre la 1.ª subcategoría: llama `contarServicios(Esterilización)`. `total = 2`. | `contarServicios(Esterilización)`<br>`contarServicios(Cirugías)` | |
+| 3 | Esterilización no tiene subcategorías (caso base): devuelve 2 y sale de la pila. | `contarServicios(Cirugías)` | 2 |
+| 4 | Cirugías suma: `total = 0 + 2 = 2`. Llama `contarServicios(Limpieza dental)`. `total = 1`. | `contarServicios(Limpieza dental)`<br>`contarServicios(Cirugías)` | |
+| 5 | Limpieza dental no tiene subcategorías (caso base): devuelve 1 y sale de la pila. | `contarServicios(Cirugías)` | 1 |
+| 6 | Cirugías suma: `total = 2 + 1 = 3`. No hay más subcategorías: devuelve 3. | (vacía) | 3 |
+
+Dibujo de la pila en cada momento:
+
+```
+Paso 1          Paso 2                  Paso 3          Paso 4                  Paso 5          Paso 6
+                ┌──────────────────┐                    ┌──────────────────┐
+                │ Esterilización   │                    │ Limpieza dental  │
+┌────────────┐  ├──────────────────┤  ┌────────────┐    ├──────────────────┤  ┌────────────┐
+│ Cirugías   │  │ Cirugías         │  │ Cirugías   │    │ Cirugías         │  │ Cirugías   │   (vacía)
+└────────────┘  └──────────────────┘  └────────────┘    └──────────────────┘  └────────────┘
+                                       ◄── devuelve 2                          ◄── devuelve 1   ◄── devuelve 3
+```
+
+Resultado: `contarServicios(Cirugías) = 0 + 2 + 1 = 3`. La pila llega a tener como máximo 2 llamadas, porque "Cirugías" tiene 2 niveles. El resultado se verificó ejecutando la función, y no cambia con "Oftalmología" porque esa categoría está en la rama de "Consultas".
